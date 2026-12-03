@@ -1,0 +1,23 @@
+# Stub: complete before the first tagged release, then validate with cffconvert.
+cff-version: 1.2.0
+message: "If you use xref73 or its data, please cite it using the metadata below."
+type: software
+title: "xref73: typed, scored and explained Bible cross-references for the 73-book Catholic canon"
+abstract: >-
+  A reproducible Python pipeline that rebuilds a Chris Harrison-style Bible
+  cross-reference arc diagram for the 73-book Catholic canon, keeping only
+  typed, scored and explained links.
+authors:
+  - family-names: "Basañes"
+    given-names: "John Bernard"
+    # orcid: "https://orcid.org/0000-0000-0000-0000"
+version: "0.1.0"
+license: MIT
+keywords:
+  - bible
+  - cross-references
+  - arc diagram
+  - data visualisation
+  - catholic canon
+# repository-code: "https://github.com/basanes/xref73"
+# date-released: "YYYY-MM-DD"

@@ -1,0 +1,42 @@
+xref73 data licence
+===================
+
+Copyright (c) 2026 John Bernard Basañes
+
+1. Scope
+
+The data products created by the xref73 project are licensed under the
+Creative Commons Attribution 4.0 International licence (CC BY 4.0), unless a
+file states otherwise. "Data products" means datasets, annotations, link
+tables, metrics and figures produced by this project, whether committed to
+this repository (for example data/annotations/ and reports/) or distributed
+separately (for example as release assets).
+
+Full legal code: https://creativecommons.org/licenses/by/4.0/legalcode
+
+The source code is licensed separately under the MIT licence (see LICENSE).
+
+2. Subject to upstream terms
+
+Some data products are derived from third-party sources. CC BY 4.0 applies
+only to the contributions made by this project. Upstream material remains
+under its own terms, which govern that material. Any attribution, notice,
+change-marking, trademark or no-redistribution requirements imposed upstream
+continue to apply to anyone who reuses the derived data.
+
+Upstream sources (summary only; see docs/ for the full source inventory and
+verify exact attribution wording against each upstream before any release):
+
+- OpenBible.info cross-references: CC BY 4.0.
+- STEPBible TVTMS versification data: CC BY 4.0. Credit Tyndale House and
+  STEPBible.org and indicate changes. The original file is not redistributed
+  in this repository.
+- World English Bible, Catholic Edition: public domain. "World English Bible"
+  is a trademark.
+- World English Bible, ecumenical edition (Eastern Orthodox books): public
+  domain. "World English Bible" is a trademark.
+- SBL Greek New Testament (SBLGNT): CC BY 4.0.
+
+3. No warranty
+
+The data products are provided "as is", without warranty of any kind.
