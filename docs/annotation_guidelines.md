@@ -1,584 +1,470 @@
-# xref73 annotation guidelines (v1.1)
+# xref73 annotation guidelines (v1.2)
 
-- **Version:** v1.1 (draft), 2026-12-02
-- **Applies to:** the rule layer, the AI layer (with quote checks), the merge step, and the blind hand-labelled evaluation
-- **Base text:** World English Bible, Catholic Edition (WEBC), public domain. Reasons, quotes and typology markers use WEBC wording (section 10.1).
-- **Reference numbering:** the project's internal scheme, defined by the versification module (a later step; planned: TVTMS Standard). The project's master verse list decides which verses exist (section 10.2).
-- **Dataset licence (target):** CC BY 4.0
-- **Scope:** links between passages of the 73-book Catholic canon, plus an optional Orthodox layer
+**Version:** v1.2, consolidated draft. This document incorporates the changes to v1.1 and can be used on its own.
 
-> [!DECISION]
-> Kept from v1: THEME is undirected, like PARALLEL; the tie-break order (section 3); the confidence scale (section 8); all thresholds (listed in section 12).\
-> New in v1.1: WEBC is the base text; numbering belongs to the versification module; `lineage` now means source families, and edit history moved to `history`; rules and AI may accept links under the auto-accept policy (section 9.4); `link_id` is a deterministic hash (section 9.3).
+**Applies to:** human annotation, imports, rules, model proposals, evidence checks, adjudication and blind evaluation.
+
+**Scope:** the 73-book Catholic canon, with an optional, separately configured Orthodox layer (§10.4).
+
+**Base text:** World English Bible, Catholic Edition (WEBC). Use the pinned raw scripture for quotations and scriptural markers. The versification module and master list determine references and order (§10).
+
+**Target dataset licence:** CC BY 4.0. Retain each source’s attribution and terms.
+
+> [!IMPORTANT]
+> **An unconfirmed link is not a rejection.** REJECT means a complete assessment found no qualifying connection. A bad reference, missing evidence, uncertain direction or a low score does not establish that. Only current `accepted` decisions draw arcs.
 
 ## 0. What a link is
 
-A link is one claim that two passage ranges are connected in a specific, checkable way. Every accepted link has exactly one type, a confidence and a one-line reason. xref73 keeps only clear links.
+A link is one checkable claim connecting two passage ranges. Every accepted link has one positive type, a direction where required, a confidence and a one-line reason. A resolved negative decision explains why the pair does not qualify.
 
-Three principles:
+1. **Show the evidence.** Every resolved judgment, including a rule decision or REJECT, quotes both passages exactly. A negative judgment quotes the diagnostic wording.
+2. **Test the connection.** A shared word, name or stock formula alone cannot prove a link. Two passages can be connected even when their English translations share no vocabulary. Record retrieval misses and filter drops separately, never as REJECT.
+3. **Keep the passage as the unit.** Use one contiguous range per side and one current decision per pair, not one row per matching verse combination.
 
-1. **The evidence lives in the text.** Every human or AI row quotes both passages in WEBC wording (`source_quote`, `target_quote`). Rule rows may rest on rule evidence instead (section 9.4), but they are judged by the same tests. The only outside evidence allowed is a citable tradition source for TYPOLOGY (section 4).
-2. **Shared words are not enough.** A connection that rests only on vocabulary, stock formulas, names or broad topics is REJECT. An English word match is only a first filter, in both directions (section 7).
-3. **One row per range pair.** Never generate verse × verse pairs (section 6).
-
-A **careful annotator** (used to define confidence in section 8) has read this guideline, reads both ranges in full in WEBC, may check an interlinear for the Hebrew or Greek, and does not rely on commentaries except to verify a tradition citation.
+A **careful annotator** has read this guideline and reads both ranges in full. They may check independently identified language sources, sourced date bands and a tradition citation for TYPOLOGY. Existing cross-references, model agreement and commentary do not replace the textual tests.
 
 ## 1. Quick reference
 
-| Type | One-line test | Direction | Most common confusion |
+| Type | Test | Direction | Common confusion |
 | --- | --- | --- | --- |
-| QUOTATION | The later passage reproduces a clause of one specific earlier passage's wording | later → earlier | PARALLEL (a whole unit told twice), ALLUSION (only a marker) |
-| ALLUSION | A distinctive marker, used of a comparable subject, points to one specific earlier passage | later → earlier | THEME (idea without marker), REJECT (common word) |
-| PARALLEL | Two versions of the same unit that align in order | undirected | QUOTATION |
-| THEME | The same specific motif is central in both, with no marker of dependence | undirected | ALLUSION, REJECT (generic topic) |
-| TYPOLOGY | An earlier person, event or institution prefigures a later saving reality | antitype → type | QUOTATION of a prophecy, moral example |
-| REJECT | No test passes; only words, formulas, names or broad topics are shared | undirected | a real link with low confidence |
+| QUOTATION | Wording from a clause of one specific earlier passage | later → earlier | a whole repeated unit or a marker alone |
+| ALLUSION | A distinctive marker on a comparable subject points to one earlier passage | later → earlier | a shared word or idea |
+| PARALLEL | Two versions of the same unit align in order | undirected | a quotation in a new setting |
+| THEME | The same specific motif is central in both, without a dependence marker | undirected | a generic topic or allusion |
+| TYPOLOGY | An earlier reality prefigures a later saving reality | antitype → type | prophecy wording or moral example |
+| REJECT | No positive test passes after a complete assessment | undirected | insufficient evidence or a failed lookup |
+
+**For annotators:** read both passages, collect evidence, apply §3, settle basis and direction, check the boundaries, then verify the reason. If a necessary check cannot be completed, record what is missing. `needs_review` is a work item, not a type.
+
+**For implementers:** a pair identifies two ranges. A proposal records a suggested judgment. A decision is a validated conclusion. A revision records one version of that conclusion. See §9 for the lifecycle.
 
 ## 2. Type definitions
 
-> [!IMPORTANT]
-> About the examples: every quote below was checked on 2026-12-02 against the WEBC chapters published on eBible.org, not against your WEBC file. Run your quote checker on them before freezing them, and mark any that fails as UNVERIFIED. Every reference is marked "verify numbering": the numbers are those printed in that online WEBC and may differ in the internal scheme (section 10.2).
+> [!NOTE]
+> The six examples below and the layout in §9.6 are illustrative development controls, not verified records, measured scores or blind labels. The quoted wording and printed numbers are carried forward from v1.1. Treat them as **UNVERIFIED** until checked against the project’s pinned text, mappings and supporting evidence. The reasons demonstrate formatting, not publication eligibility.
 
 ### 2.1 QUOTATION
 
 **Test:** the later passage reproduces the wording of one specific earlier passage for at least a clause (roughly four or more content words in the same order, allowing for Hebrew, Greek and translation variants), either flagged as a citation or close enough to be unmistakable.
 
-**It is NOT:**
+A formula helps locate a quotation but cannot establish it alone. Four matching words are a lead, not an automatic pass. A supported difference in textual form need not downgrade a quotation; each stored quote must still reproduce its own WEBC passage exactly.
 
-- two versions of the same unit, such as a song or an account told twice (PARALLEL);
-- a single rare word, image or name (ALLUSION);
-- a paraphrase or summary that keeps the idea but not the word sequence (ALLUSION or THEME);
-- a citation formula alone ("as it is written") with no recoverable wording.
+**Not QUOTATION:** two versions of one unit (PARALLEL); a single distinctive marker (test ALLUSION); a paraphrase that preserves the idea but not the wording; or a bare citation formula.
 
-**Example:** Matt 1:23 → Isa 7:14
+**Example: Matt 1:23 → Isa 7:14.** `Matt.1.23` and `Isa.7.14`. The formula in Matt 1:22 identifies the citation but stays outside the range containing the reproduced words.
 
-- `source_ref` Matt.1.23, `target_ref` Isa.7.14 (verify numbering); directed; confidence 0.95
-- `source_quote` "They shall call his name Immanuel"; `target_quote` "shall call his name Immanuel"; `quote_check` exact (online WEBC)
-- reason: `Fulfillment quotation: "They shall call his name Immanuel" (Matt 1:23) / "shall call his name Immanuel" (Isa 7:14); formula in Matt 1:22.`
-
-**Notes:**
-
-- A different textual form does not downgrade a quotation. The Hebrew of Isa 7:14 has *'almah* and the Septuagint has *parthenos*; WEBC prints "virgin" in both verses, so the English hides the difference. Judge the match on whichever form (Hebrew or Greek) the later text follows.
-- The citation formula in Matt 1:22 ("that it might be fulfilled which was spoken by the Lord through the prophet") stays outside the range (section 6, rule 3); mention it in the reason.
+**Reason:** `Fulfillment quotation: "They shall call his name Immanuel" (Matt 1:23) / "shall call his name Immanuel" (Isa 7:14); formula in Matt 1:22.`
 
 ### 2.2 ALLUSION
 
 **Test:** the later passage contains a distinctive marker (a rare word or phrase, an unusual image, a named person plus a specific event, or a cluster of two or more shared elements) that is used of a comparable subject and points to one identifiable earlier passage rather than to a common idea.
 
-**Three-other-passages check:** if the marker would fit three or more other passages equally well, it points to an idea, not a passage. Test THEME next; if THEME fails, REJECT.
+**Three-other-passages check:** if the marker fits three or more other passages equally well, it does not identify this passage. Continue the remaining tests in §3. Explicitly naming an earlier person together with a specific event can qualify without quoting.
 
-**It is NOT:**
+**Not ALLUSION:** clause-length reproduction, an idea without a marker, a name alone or a rare word applied to unrelated subjects. Test prefiguration separately.
 
-- clause-length reproduction of wording (QUOTATION);
-- a shared idea expressed in different words (THEME);
-- a common word, a common name, or a rare word used of unrelated subjects (REJECT: `lexical_only` or `name_place_only`);
-- a claim that the earlier event prefigures the later one (TYPOLOGY).
+**Example: Heb 1:3 → Wis 7:26.** `Heb.1.3` and `Wis.7.26`. The proposed marker is *apaugasma*. Neither the difference between “radiance” and “reflection” nor shared English wording such as “image” settles the Greek question. Check the underlying marker at both locations and any rarity claim separately.
 
-Explicit references count: naming an earlier person together with a specific event, without quoting, is ALLUSION.
+**Conditional reason, only if supported:** `Son and Wisdom as God's apaugasma: "the radiance of his glory" (Heb 1:3) / "a reflection of everlasting light" (Wis 7:26); rare Greek word in both.`
 
-**Example:** Heb 1:3 → Wis 7:26
-
-- `source_ref` Heb.1.3, `target_ref` Wis.7.26 (verify numbering); directed; confidence 0.80
-- `source_quote` "the radiance of his glory"; `target_quote` "a reflection of everlasting light"; `quote_check` exact (online WEBC)
-- reason: `Son and Wisdom as God's apaugasma: "the radiance of his glory" (Heb 1:3) / "a reflection of everlasting light" (Wis 7:26); rare Greek word in both.`
-
-**Notes:**
-
-- **The English-match check is only a first filter.** In WEBC this marker shares no English word: Heb 1:3 says "radiance" and Wis 7:26 says "reflection", both for the Greek *apaugasma*. Both verses do contain "image", but it renders different Greek words (*charaktēr* in Heb 1:3, *eikōn* in Wis 7:26), so that match is a translation artifact and not evidence. Keep the Greek rule: the link rests on *apaugasma*, named in the reason.
-- Why 0.80 rather than 0.95: one marker carries the whole link. Commentators widely note it, but a careful annotator could doubt deliberate dependence.
-- *Apaugasma* occurs only here in the New Testament and, according to standard concordances, only at Wis 7:26 in the Septuagint. Verify this in your own concordance before relying on it.
+If rarity is unverified and unnecessary, omit the claim and reassess distinctiveness. If the relied-on evidence is missing, review the pair.
 
 ### 2.3 PARALLEL
 
 **Test:** the two ranges are two versions of the same unit (the same event, speech, song, list, law or oracle), and most of each range can be aligned, in order, with the other.
 
-**It is NOT:**
+**Not PARALLEL:** part of one text embedded in a new setting, a compressed retelling of a longer account, or two different events with a similar shape. A pericope list is a lead, not proof.
 
-- one text embedding part of another in a new setting (QUOTATION);
-- a later summary or retelling that compresses the earlier account (ALLUSION or THEME);
-- two different events with a similar shape (TYPOLOGY or THEME).
+**Example: 2 Sam 22 ↔ Ps 18.** `2Sam.22.1-2Sam.22.51` and `Ps.18.1-Ps.18.50`. Compare the whole song. Check headings, superscriptions and unmatched lines. Align content rather than assuming equal verse numbers or a constant offset. If the test passes, make one undirected link.
 
-**Example:** 2 Sam 22 ↔ Ps 18
+**Reason:** `Same song of David: "He rode on a cherub, and flew" (2 Sam 22:11 = Ps 18:10); near-identical throughout; verse numbers offset.`
 
-- `source_ref` 2Sam.22.1-2Sam.22.51, `target_ref` Ps.18.1-Ps.18.50 (verify numbering); undirected; confidence 0.95
-- `source_quote` and `target_quote` both "He rode on a cherub, and flew"; `quote_check` exact (online WEBC)
-- reason: `Same song of David: "He rode on a cherub, and flew" (2 Sam 22:11 = Ps 18:10); near-identical throughout; verse numbers offset.`
-
-**Notes:**
-
-- In the online WEBC, the Psalm's superscription is unnumbered and corresponds to the narrative heading in 2 Sam 22:1; Ps 18:1 ("I love you, LORD, my strength.") has no counterpart in 2 Samuel; Ps 18 has 50 verses and 2 Sam 22 has 51. Verse numbers are therefore offset for most of the song: align by content, not by number.
-- WEBC prints 2 Sam 22:2 as poetry over several lines. Prefer quotes that sit within one printed line in both passages, like the one above, so line breaks cannot affect the quote check.
+The phrase appears once in the reason but requires two verified occurrences.
 
 ### 2.4 THEME
 
 **Test:** both ranges develop the same specific motif, nameable in one short phrase that would not fit most chapters of either book, over at least one full sentence in each range, and no marker shows that one points to the other.
 
-**It is NOT:**
+**Not THEME:** a broad subject such as prayer, sin or mercy; a passing mention on one side; a dependence marker; or a supported prefiguration. Try narrowing the ranges. If the motif remains incidental and no other test passes, use `generic_topic`.
 
-- a generic topic such as "God's mercy", "sin" or "prayer" (REJECT: `generic_topic`);
-- a link with a distinctive marker (ALLUSION);
-- a prefiguration (TYPOLOGY);
-- a motif that is developed in one range but only mentioned in passing in the other. Narrow the ranges until the motif is central in both; if that is impossible, REJECT (`generic_topic`).
+**Example: Prov 8:22–31 ↔ Wis 7:22–8:1.** `Prov.8.22-Prov.8.31` and `Wis.7.22-Wis.8.1`. The motif `Wisdom as craftsman of creation` must be central in both passages.
 
-**Example:** Prov 8:22-31 ↔ Wis 7:22-8:1
+**Reason:** `Wisdom as craftsman of creation: "I was the craftsman by his side" (Prov 8:30) / "wisdom, that is the architect of all things" (Wis 7:22).`
 
-- `source_ref` Prov.8.22-Prov.8.31, `target_ref` Wis.7.22-Wis.8.1 (verify numbering); undirected; confidence 0.70
-- `motif` "Wisdom as craftsman of creation" (5 words)
-- `source_quote` "I was the craftsman by his side"; `target_quote` "wisdom, that is the architect of all things"; `quote_check` exact (online WEBC)
-- reason: `Wisdom as craftsman of creation: "I was the craftsman by his side" (Prov 8:30) / "wisdom, that is the architect of all things" (Wis 7:22).`
-
-**Notes:**
-
-- Why THEME and not ALLUSION: the shared element is a concept expressed in different words and images (WEBC has "craftsman" in Prov 8:30 and "architect" in Wis 7:22). Wis 7:22-8:1 is built mostly from its own list of Wisdom's attributes, not from the vocabulary of Prov 8.
-- Why 0.70: many readers think Wisdom of Solomon knew Prov 8, so a careful annotator may argue for ALLUSION. If a reviewer finds a specific verbal marker, re-type the row as ALLUSION (directed Wis → Prov): this creates a new row with a new `link_id` and `history` op `retype`.
+If a marker of dependence is later established, reassess the pair. Retyping it as ALLUSION requires verified direction. Without direction, review it rather than defaulting to THEME.
 
 ### 2.5 TYPOLOGY
 
-**Test:** an earlier person, event or institution is presented as prefiguring a later and greater reality in God's saving plan (Christ, the Church, the sacraments, the last things, or a later saving act such as a new exodus), either by the source passage itself (`basis` = scriptural) or by a citable tradition source (`basis` = tradition).
+**Test:** an earlier person, event or institution is presented as prefiguring a later and greater reality in God’s saving plan (Christ, the Church, the sacraments, the last things, or a later saving act such as a new exodus), either by the source passage itself (`basis = scriptural`) or by a citable tradition source (`basis = tradition`).
 
-**It is NOT:**
+**Not TYPOLOGY:** fulfillment of a prophecy’s wording as such, a moral example or an ordinary resemblance without a saving correspondence. “Fulfill” alone is not a marker. If this test fails, continue testing the pair.
 
-- the fulfillment of a prophecy's words. Typology links realities, not sentences: a formula quotation of a prophecy is QUOTATION, and the word "fulfill" is not a typology marker;
-- a moral example or simple comparison with no saving-plan correspondence (ALLUSION), unless the text uses explicit typological vocabulary (section 4);
-- a resemblance with no claim of prefiguration (THEME);
-- a typological reading with no marker in the text and no citable tradition source (REJECT: `no_textual_basis`).
+**Example: 1 Pet 3:20–21 → Gen 6:14–7:23.** `1Pet.3.20-1Pet.3.21` and `Gen.6.14-Gen.7.23`. The motif is `Flood rescue prefigures baptism`. The stored source is the later reality. The Genesis boundaries reflect a judgment about the event invoked.
 
-**Example:** 1 Pet 3:20-21 → Gen 6:14-7:23 (Flood → baptism)
+Proposed scriptural marker: `marker:"This is a symbol of baptism" (1Pet.3.21)`. Check its raw occurrence inside the source and independently verify any relied-on Greek reading. The marker and the source quote need not be the same words.
 
-- `source_ref` 1Pet.3.20-1Pet.3.21, `target_ref` Gen.6.14-Gen.7.23 (verify numbering); directed; confidence 0.95
-- `motif` "Flood rescue prefigures baptism" (4 words)
-- `basis` scriptural; `basis_evidence` `marker:"This is a symbol of baptism" (1Pet.3.21; Greek antitypon)`
-- `source_quote` "eight souls, were saved through water"; `target_quote` "Only Noah was left, and those who were with him"; `quote_check` exact (online WEBC)
-- reason: `Flood rescue prefigures baptism: "eight souls, were saved through water" (1 Pet 3:20) / "Only Noah was left, and those who were with him" (Gen 7:23).`
+**Reason:** `Flood rescue prefigures baptism: "eight souls, were saved through water" (1 Pet 3:20) / "Only Noah was left, and those who were with him" (Gen 7:23).`
 
-**Notes:**
-
-- The target range applies the span rule (section 6, rule 3) to what 1 Peter invokes: the building of the vessel (Gen 6:14) through the survivors (Gen 7:23). The boundaries are a judgment; a careful annotator who picks slightly different boundaries with the same core still agrees.
-- WEBC calls the ark a "ship" in both Genesis and 1 Peter, so a keyword filter for "ark" finds neither passage: another reason the English-match check is only a first filter.
-- The Catechism (CCC 1219) also attests this typology, but scriptural basis takes precedence (section 4).
+`ccc:1219` is a tradition lead from the earlier draft, not a verified citation here. A verified scriptural basis takes precedence.
 
 ### 2.6 REJECT
 
-**Test:** no type's test passes, typically because the only shared element is vocabulary, a stock formula, a common name or place, or a broad topic.
+**Test:** both passages have been read and no positive test passes after a complete assessment. This does not mean the passages are unrelated in every sense.
 
-**It is NOT:**
+Choose **exactly one** semantic reason, the first applicable entry below. Quote diagnostic text from each side even when the words are different.
 
-- a real link you are unsure about. If a test passes, keep the type and lower the confidence (section 8);
-- a theological judgment, or a claim that the passages are unrelated in every sense.
+| Order | `rejection_reason` | Use when |
+| --- | --- | --- |
+| 1 | `formula_only` | Only a stock speech, citation, closing, genealogy or similar formula is shared, even if it contains a name or a long exact match. |
+| 2 | `name_place_only` | Only a person or place is shared, without a specific event or other qualifying connection. |
+| 3 | `lexical_only` | Words, common or rare, are shared without a qualifying connection between comparable subjects. |
+| 4 | `generic_topic` | The idea is too broad or central in only one passage. |
+| 5 | `no_textual_basis` | A completed check establishes no support and none of the earlier diagnoses fits, including an unsupported prefiguration when no other test passes. |
 
-**Example:** Lev 4:1 ↔ Num 5:1
+`no_textual_basis` means **checked absence**, not missing data or an unchecked citation. `bad_reference` and `out_of_scope` are intake diagnostics. `duplicate` records consolidation. None is a rejection reason.
 
-- `source_ref` Lev.4.1, `target_ref` Num.5.1 (verify numbering); undirected; `rejection_reason` formula\_only; confidence 0.95
-- `source_quote` and `target_quote` both "The LORD spoke to Moses, saying"; `quote_check` exact (online WEBC)
-- reason: `Formula only: "The LORD spoke to Moses, saying" (Lev 4:1 = Num 5:1); content differs: sin offering vs. camp impurity.`
+**Example: Lev 4:1 ↔ Num 5:1.** `Lev.4.1` and `Num.5.1`. If only the speech formula is shared, the name Moses and the long word sequence do not rescue the pair. The outcome is REJECT, `formula_only`, with no arc.
 
-**Notes:**
+**Reason:** `Formula only: "The LORD spoke to Moses, saying" (Lev 4:1 = Num 5:1); content differs: sin offering vs. camp impurity.`
 
-- The online WEBC prints "LORD" here. I believe some other WEB editions print "Yahweh" instead; if your file does, this quote fails the checker.
-
-**Rejection reasons.** Choose the first one in this list that applies:
-
-| Value | Use when |
-| --- | --- |
-| `bad_reference` | a reference is not in the master verse list, or a range is malformed |
-| `out_of_scope` | a book is outside both canon layers, or the two ranges overlap |
-| `duplicate` | an equivalent row already exists (section 9.5, invariant 16) |
-| `formula_only` | only a stock formula is shared (speech, citation, closing or genealogy formulas) |
-| `name_place_only` | only a proper name or place is shared, without a specific event |
-| `lexical_only` | only words are shared (common or rare), without a comparable subject |
-| `generic_topic` | the shared idea is too broad for THEME, or central in only one range |
-| `no_textual_basis` | TYPOLOGY is claimed with no marker and no verifiable tradition source, or nobody can quote the connection from both passages |
+Check the actual edition. “LORD” and “Yahweh” are not verbatim substitutes.
 
 ## 3. Decision procedure and tie-break
 
-Classify every candidate with these steps, in order:
-
-1. **Check the references.** Both must exist in the master verse list and belong to a canon layer, and the ranges must not overlap. Otherwise REJECT (`bad_reference` or `out_of_scope`).
-2. **Read both ranges in full** in WEBC, not just the verse that triggered the candidate.
-3. **Write the shared element** as one WEBC phrase from each passage; these become `source_quote` and `target_quote`. If you cannot, REJECT.
-4. **Filter.** If the shared element is only a formula, a name or place, words without a comparable subject, or a broad topic, REJECT with the matching reason.
-5. **Run the tests in tie-break order.** The first test that passes gives the type:
+1. **Check intake and references.** Preserve source, version, source row ID, original orientation, raw references and signed votes if supplied. Validate both complete ranges against the master list, mappings and scope. Quarantine invalid or unresolved inputs (§10.2). Keep all duplicate source IDs against the valid pair.
+2. **Read both ranges in full** in the pinned scripture. Distinguish context from the evidence-bearing range.
+3. **Collect evidence before deciding.** Identify any aligned unit, reproduced wording, distinctive marker, motif or correspondence. Gather side-specific quotes, alternative explanations and required supporting checks. For a potential negative, identify diagnostic wording.
+4. **Check the limits of the evidence.** Check stock formulas explicitly. Proximity, word counts, alternative translations, parallel lists and source families are leads only. Two independent families raise priority but do not supply a type, score or rationale. No shared English content words is not a reason to stop.
+5. **Run the tests in tie-break order.** Apply this order once to the collected evidence. The first passing test gives the type:
    1. PARALLEL
-   2. TYPOLOGY with `basis` = scriptural
+   2. TYPOLOGY with `basis = scriptural`
    3. QUOTATION
    4. ALLUSION
-   5. TYPOLOGY with `basis` = tradition
+   5. TYPOLOGY with `basis = tradition`
    6. THEME
-   7. if none passes: REJECT (`generic_topic` unless an earlier reason fits)
-6. **Fill in the rest:** direction (section 5), ranges (section 6), basis (section 4), motif and reason (section 7), confidence (section 8).
+   7. If none passes after a complete assessment, REJECT with the first applicable reason in §2.6.
+6. **Complete the judgment.** Determine basis (§4), direction (§5), ranges (§6), exact evidence and reason (§7), and confidence (§8). Revalidate changed ranges. If a material uncertainty could change the result, review it. Apply §9 before resolution.
 
-Human annotators always end with a type, REJECT, or `needs_review` (section 8). `needs_type` is only for the rule and import layers (section 9.4).
+**Why this order:** a whole repeated unit outranks a quoted clause within it. Explicit scriptural prefiguration can be the point of a quotation. Textual dependence outranks a tradition-only reading. THEME asserts no dependence and comes last among positives.
 
-**Why this order:** specific, text-internal evidence beats general or external evidence.
+**Split, don’t tie-break, when evidence sits in different places.** A passage may quote a prophet’s sentence and separately present the event as a type. If the evidence points to different target ranges, make two pairs with the relevant source sub-ranges. Never create two current claims for one pair.
 
-- PARALLEL comes first because when a whole unit appears twice, its shared wording is the parallel, not a quotation.
-- Scriptural typology beats QUOTATION because, when a passage both quotes and explicitly declares a prefiguration, the declared prefiguration is its point.
-- QUOTATION and ALLUSION beat tradition typology, so that filtering the diagram to scriptural evidence never hides a link the text itself supports.
-- THEME comes last because it asserts the least.
-
-**Split, don't tie-break, when the evidence sits in different places.** The tie-break applies to one range pair. If two types rest on evidence in different target ranges, they are different links. For example, a passage that quotes a prophet's sentence (QUOTATION → that verse) and separately presents the event that sentence describes as a type (TYPOLOGY → the narrative of the event) yields two rows. Never create two rows for the same range pair.
+The tie-break resolves competing tests **within one assessment**. It does not settle disagreement between independent recommendations. Use §9.4 for that.
 
 ## 4. Typology basis
 
-`basis` is required for TYPOLOGY and null for every other type.
+`basis` and `basis_evidence` are required for TYPOLOGY and null for every other resolved type.
 
-**scriptural:** the source range itself states the correspondence, through either:
+**Scriptural:** the source range itself states the correspondence through typological vocabulary or an explicit construction such as “just as \[earlier event\] ... so \[later reality\] ...”. Check that it actually expresses the saving correspondence, not just a comparison.
 
-- typological vocabulary in the Greek: *typos* or *typikōs* (type, example), *antitypos* (antitype, corresponding figure), *skia* (shadow), *parabolē* (symbol, figure), *allēgoreō* (to speak allegorically). WEBC's English varies (it renders *antitypos* in 1 Pet 3:21 as "symbol"), so check the Greek; or
-- an explicit "just as \[earlier person or event\] ..., so \[later reality\] ..." construction.
+Greek search leads include *typos*, *typikōs*, *antitypos*, *skia*, *parabolē* and *allēgoreō*. A vocabulary hit is not a verdict. Check the form and context independently when relied upon.
 
-The marker must lie inside `source_ref`. Record it in `basis_evidence` as `marker:"{WEBC phrase}" ({ref})`.
+Record `marker:"{verbatim WEBC phrase}" ({scripture locator})` and the marker’s exact raw span inside `source_ref`. A marker only in a footnote, heading, adjacent context or the target does not qualify.
 
-**tradition:** the source range does not state the correspondence, but at least one citable source does:
+**Tradition:** when the source does not state the correspondence, record a checkable source using one of these forms:
 
-- a Church Father: `father:{Author}, {Work} {locator}`
-- a liturgical text: `liturgy:{rite}, {text name}`
-- the Catechism of the Catholic Church: `ccc:{paragraph}`
+- `father:{Author}, {Work} {locator}`
+- `liturgy:{rite}, {text name}` with the relevant place in the text
+- `ccc:{paragraph}`
 
-You may add `scripture:{ref}` when another biblical passage draws the same correspondence; that passage should then get its own row with scriptural basis.
+A human must verify both the locator and the asserted correspondence. Record who checked them. A model suggestion alone stays in review. `scripture:{ref}` may supplement a citation; assess that other passage separately. It cannot supply a missing marker inside the present source.
 
-**Rules:**
-
-- If both bases apply, record scriptural.
-- Tradition citations proposed by an AI are unverified until a human checks the source. Such rows stay `needs_review` (section 9.4).
-- No marker and no verifiable source: REJECT (`no_textual_basis`).
+If both bases are established, use `scriptural`. A failed TYPOLOGY test does not imply REJECT if another test passes. Distinguish a checked failure from missing evidence.
 
 ## 5. Direction
 
-**Directed types: QUOTATION, ALLUSION, TYPOLOGY.** `directed` = true. `source_ref` is the later passage (the one that quotes, alludes, or is the antitype); `target_ref` is the earlier passage (the one quoted, alluded to, or the type).
+**A/B are input sides, not source and target.** A masked classifier sees the passages and permitted testament or canon metadata. Request a suggestion or abstention, side-specific quotes and evidence, any applicable motif, basis or rejection reason, label or note and an optional raw score. Do not request final IDs, reference strings, source/target assignment or a finished reason.
 
-- For TYPOLOGY, "later" means later in salvation history (the antitype), regardless of composition date.
-- For QUOTATION and ALLUSION, decide which text uses the other in this order:
-  1. **The text shows it** (a citation formula or an explicit naming): that text is the source.
-  2. **New Testament vs. Catholic Old Testament** (the 46 books): the New Testament passage is the source. This step does not apply to Orthodox extra books; go to step 3.
-  3. **Date bands** from `docs/book_dates.csv` (section 11): the passage in the later band is the source. If the bands are equal or count as equal, or if either book is marked `disputed = yes`, no directed type is allowed.
-  4. **No direction found:** test PARALLEL, then THEME; otherwise REJECT.
-- A disputed book blocks direction only at step 3. Steps 1 and 2 still apply, so a New Testament quotation of a disputed Old Testament book stays a directed QUOTATION.
+Python binds both sides to validated ranges. Reorder all evidence, quotes, locations and notes with the ranges. Swapping A/B must not change the resolved claim.
 
-**Undirected types: PARALLEL, THEME, REJECT** (and untyped rows). `directed` = false. `source_ref` is the range that comes first in canonical order (by the versification module's IDs, section 10.2) and `target_ref` is the other. For these rows, "source" and "target" carry no meaning.
+**QUOTATION and ALLUSION:** use the first applicable supported step:
+
+1. **Verified textual dependence.** An identifiable citation or explicit invocation makes the passage doing the citing the source.
+2. **NT → Catholic OT.** For a New Testament passage paired with one of the 46 Catholic Old Testament books, the NT passage is the source. This step does not cover Orthodox extra books.
+3. **Sourced date bands.** Only if both §11 assignments are cited, undisputed and unequal in rank may the later band identify the source.
+
+Missing or disputed dates block only step 3. They do not undo a verified earlier step. If direction is unknown or contradictory for plausible reuse, **review the pair**. Canonical order is not composition order. Do not substitute THEME or REJECT.
+
+**TYPOLOGY:** use antitype → type, the later saving reality pointing to the earlier prefiguring reality. This is salvation history, not composition date. Review if the roles cannot be established.
+
+**PARALLEL, THEME and REJECT:** undirected. Store the canonically earlier range first using the module’s order key. Source and target carry no historical meaning here.
 
 ## 6. Granularity
 
 1. **One row = one contiguous range on each side.** Never verse × verse: a 20-verse parallel is one row, not 20 or 400.
 2. **Whole verses, one book.** A range covers whole verses within one book and may cross chapter boundaries.
-3. **Span rule.** Each range is the smallest contiguous span that contains all the evidence on that side: the quoted words, the marker, the sentences that develop the motif, the aligned unit, or the typological marker. Citation formulas outside the shared wording are excluded.
+3. **Span rule.** Each range is the smallest contiguous span containing all the evidence on that side: the quoted words, marker, sentences developing the motif, aligned unit or typological marker. Exclude citation formulas outside the shared wording.
 4. **PARALLEL** ranges cover the whole aligned unit on both sides.
-5. **Gaps.** If the evidence on one side sits in two places more than 3 verses apart, make two rows.
-6. **Composite citations.** When one later passage combines wording from two earlier passages, make one row per earlier passage, each with the source sub-range that carries it. Which author the text names does not change the target.
-7. **Repeated targets.** When the same wording occurs in several earlier passages, link only the occurrence whose context fits best. If they fit equally, link the first in canonical order and list the others in `notes`.
+5. **Gaps.** If the evidence on one side sits in two places more than three verses apart, make two rows.
+6. **Composite citations.** When one later passage combines wording from two earlier passages, make one row per earlier passage, each with the source sub-range carrying it. The author named in the text does not change the target.
+7. **Repeated targets.** When wording occurs in several earlier passages, link the occurrence whose context fits best. If equally fitting, use the first in canonical order and list the others in `notes`.
 8. **Size cap.** Ranges longer than 60 verses are allowed only for PARALLEL; otherwise split or narrow.
 9. **No overlap.** The two ranges of a row must not overlap.
 
-## 7. Reason format
+The gap rule concerns separated evidence **within one side**. It is not a ban on links between nearby passages. Retrieval windows and consecutive verse-pair runs are leads, not final ranges.
 
-Every reason has **at most 30 words**, counted as whitespace-separated tokens, references included. There are two forms.
+## 7. Evidence and reason format
 
-**Form A (quote form)** is required for every human and AI row, and for rule rows that carry quotes:
+### 7.1 Exact evidence
 
-- `{label}: "{source_quote}" ({source ref}) / "{target_quote}" ({target ref})[; {short note}]`
-- when both quotes are identical: `{label}: "{quote}" ({source ref} = {target ref})[; {short note}]`
+For each quote and scriptural marker record the pinned edition or file fingerprint, scripture locator, intended occurrence and exact raw start and end. The text adapter must document the coordinate unit, origin and end convention.
 
-**The label** has at most 6 words. For THEME and TYPOLOGY it is exactly the `motif` field (so the reason starts with the motif followed by a colon). For other types it is a short relation label, such as "Fulfillment quotation", "Same song of David" or "Formula only".
+Require a nonempty, verbatim, contiguous stretch of raw scripture on the correct side inside the mapped range. Exclude footnotes, editorial headings and out-of-range context. No inserted ellipses, added words or internal double quotation marks. Prefer a phrase within one verse and one printed line.
 
-**Quotes:**
+Verify the intended occurrence, not simply whether the words occur somewhere. Disambiguate repeated occurrences with the locator and span. Identical quotes require two independent checks.
 
-- Each quote is one contiguous stretch of WEBC wording from inside its range, copied exactly: no ellipses, no added words, no double quotation marks inside.
-- Prefer a phrase within one verse and one printed line; WEBC prints poetry over several lines.
-- The quote checker compares each quote with the xref73 verse text (section 10.1): exact match first, then fuzzy match with a score of at least 90.
-- `quote_check` records the result for the row: **exact** if both quotes match exactly; **fuzzy** if neither failed and at least one matched only fuzzily; **failed** if either scored below 90 or lies outside its range; **not\_applicable** if the row has no quotes (rule and import rows only).
+Only an **exact raw match** is eligible. Normalization may locate candidates. A fuzzy score of at least 90 on a 0–100 scale suggests a correction only. Preserve the original attempt, record the correction and recheck it. A missing, ambiguous, wrong-side or out-of-range hit blocks resolution. `quote_not_found` is a validation diagnostic, not a semantic rejection reason.
 
-**The English-match check is only a first filter**, in both directions:
+### 7.2 Language evidence
 
-- No shared English word does not mean REJECT: Heb 1:3 and Wis 7:26 share *apaugasma* but no English word for it (section 2.2).
-- A shared English word does not prove a link: it may be a translation artifact (different Hebrew or Greek words underneath), which is not evidence.
-- When the link rests on the Hebrew or Greek, check an interlinear and name the transliterated word in the label or note (for example *apaugasma*).
+English is a first filter in both directions. For a Hebrew or Greek claim, record an independent source and locator for each relied-on reading. Verify rarity separately against a specified corpus. If a link depends on a word, name its transliteration in the label or note. Omit unsupported incidental claims. Hold essential unverified claims for review.
 
-**Form B (rule-evidence form)** is allowed only for rule and import rows whose `quote_check` is not\_applicable: `{method}: {evidence}[; {type, or "type pending"}]`. Illustrative: `rule:multi_source@1: listed by 2 independent source families; type pending.`
+### 7.3 Form A, required for every resolution
 
-**Not allowed in any reason:** "similar", "related", "both talk about", or "cf." without quotes; commentator names; URLs; claims about what the author intended.
+Python formats human-readable references from the verified quote locations, then assembles the reason in final order. A quote’s locator need not span the full passage. The stored ranges use internal OSIS-style notation.
 
-References inside reasons are human-readable (Matt 1:23); the ref fields use OSIS-style codes (Matt.1.23).
+**Different quotes:** `{label}: "{source_quote}" ({source ref}) / "{target_quote}" ({target ref})[; {short note}]`
+
+**Identical quotes:** `{label}: "{quote}" ({source ref} = {target ref})[; {short note}]`
+
+Brackets indicate an optional note and are not printed. Count `len(reason.split())` **after formatting**, including references, standalone `/` or `=` separators and notes. Use one line, **30 words at most**. Labels and motifs are at most **six words each**. For THEME and TYPOLOGY, the label is the nonempty motif exactly. Return violations for correction, never truncate evidence.
+
+Do not substitute “similar”, “related”, “both talk about” or “cf.” for evidence. No commentator names, URLs or claims of authorial intent in the reason.
+
+**Form B is staging-only.** A rule may log `{method}: {evidence}; type pending` while gathering support. It never replaces two exact spans and Form A for a resolved judgment.
 
 ## 8. Confidence
 
-**Definition:** confidence is the estimated probability that a careful annotator, using only this guideline and the two passages, would accept this row's link and its type. For REJECT rows, it is the probability that they would also reject. For `needs_type` rows, it is the probability that they would accept the link with some non-REJECT type.
+Confidence concerns agreement with a careful annotator, not authorial intent, theological certainty or a count of sources.
 
-- "Accepting the link" tolerates small differences in range boundaries as long as the cores overlap. It does not tolerate a different type or a different direction.
-- Confidence is not the probability that an author intended the link, not theological certainty, and not a raw model score.
-- **Format:** a multiple of 0.05 between 0.05 and 0.95. Never 1.0.
-- `confidence` is the calibrated value. `confidence_raw` keeps the producer's uncalibrated score (a model score, or a rule's score or prior); it is null for human rows.
-- For rule rows, `confidence` is the rule's estimated precision, calibrated against the blind evaluation once that exists.
-
-| Confidence | Situation | Example |
+| Field | Meaning | Record |
 | --- | --- | --- |
-| 0.95 | The test passes and no other type is plausible | Matt 1:23 → Isa 7:14; 2 Sam 22 ↔ Ps 18; 1 Pet 3:20-21 → Gen 6:14-7:23; REJECT Lev 4:1 ↔ Num 5:1 |
-| 0.80 to 0.90 | The test passes, but it rests on a single marker or on the original language | Heb 1:3 → Wis 7:26 (0.80) |
-| 0.60 to 0.75 | A second type is plausible and the tie-break or the specificity call decides | Prov 8:22-31 ↔ Wis 7:22-8:1 (0.70) |
-| 0.50 to 0.55 | Coin flip | set status to `needs_review` |
-| below 0.50 | You expect a careful annotator to reject it | record as REJECT with confidence = 1 − your estimate |
+| `confidence_raw` | Optional producer score in \[0, 1\], not calibrated. Null for humans. | proposal |
+| `p_joint` | Probability of agreement that there is a link **with the proposed type and, if directed, orientation**. | calibrated proposal |
+| `p_reject` | Probability of explicit agreement that no qualifying link exists. | calibrated proposal |
+| `confidence` | Selected unrounded machine probability or identified human rating for the chosen outcome. | decision |
 
-**Rules:**
+Allow small boundary differences when the evidence-bearing cores overlap as specified in the registered plan. A different type or direction is not joint agreement. Basis and evidence still require independent checks.
 
-- `accepted` requires confidence ≥ 0.60, whoever accepts the row.
-- **Calibration:** once you have a set of double-annotated rows (a rough target is 100 or more), bin rows by confidence and compare each bin with observed agreement, and track the Brier score. For machine rows, map `confidence_raw` to `confidence` with a calibrator fitted on hand labels (for example isotonic regression) and record the calibrator in `provenance`.
+Estimate `p_reject` directly or from the rejection class of a calibrated distribution. **Never subtract a typed score from one.** Disagreement with one type can mean support for another genuine link.
 
-## 9. Link table schema
+> [!IMPORTANT]
+> With 45% ALLUSION, 45% THEME and 10% REJECT, 90% support some link, but neither type reaches 60%. The 55% not choosing ALLUSION includes the 45% choosing THEME. Only 10% chose REJECT. Send the pair to review. These hypothetical votes are not calibrated probabilities.
 
-### 9.1 Fields
+**Machines.** Uncalibrated rule and model proposals stay in staging. Unavailable probabilities are null, not zero. Compare **unrounded** `p_joint` for a proposed positive or `p_reject` for an explicit negative against the **provisional 0.60 minimum**. Below it, review that outcome. A displayed 0.60 cannot rescue 0.5999. Exactly 0.60 clears only the score gate. Other checks and any stricter registered threshold still apply. A display grid must not change stored machine values.
 
-| Field | Type | Allowed values | Example |
-| --- | --- | --- | --- |
-| `link_id` | string | `L` + first 16 hex characters of a SHA-256 hash (section 9.3); deterministic | `L{16 hex characters}` |
-| `source_ref` | string | OSIS-style reference or range in the internal numbering; directed types: the later passage; undirected types: the range first in canonical order | `1Pet.3.20-1Pet.3.21` |
-| `target_ref` | string | same format; directed types: the earlier passage | `Gen.6.14-Gen.7.23` |
-| `source_start_id`, `source_end_id`, `target_start_id`, `target_end_id` | as defined by the versification module | the module's internal verse IDs; this guideline defines no formula for them | `{module ID}` |
-| `directed` | bool | true if and only if type is QUOTATION, ALLUSION or TYPOLOGY | `true` |
-| `type` | enum or null | QUOTATION, ALLUSION, PARALLEL, THEME, TYPOLOGY, REJECT; null only while status is candidate or needs\_type | `TYPOLOGY` |
-| `basis` | enum or null | scriptural, tradition; required if and only if type is TYPOLOGY | `scriptural` |
-| `basis_evidence` | string or null | `marker:` for scriptural; `ccc:`, `father:`, `liturgy:` (plus optional `scripture:`) for tradition | `marker:"This is a symbol of baptism" (1Pet.3.21)` |
-| `motif` | string or null | at most 6 words; required for THEME and TYPOLOGY, optional for other types | `Flood rescue prefigures baptism` |
-| `reason` | string | at most 30 words, section 7 | see section 2.5 |
-| `source_quote` | string or null | contiguous WEBC wording from the source range; null only when quote\_check is not\_applicable | `eight souls, were saved through water` |
-| `target_quote` | string or null | contiguous WEBC wording from the target range; null only when quote\_check is not\_applicable | `Only Noah was left, and those who were with him` |
-| `quote_check` | enum | exact, fuzzy, failed, not\_applicable (section 7) | `exact` |
-| `confidence` | float | 0.05 to 0.95 in steps of 0.05; calibrated (section 8) | `0.95` |
-| `confidence_raw` | float or null | the producer's uncalibrated score, 0 to 1; null for human rows | `0.91` |
-| `votes` | int or null | vote count reported by an import source that has votes (such as OpenBible); null for every other row | `null` |
-| `method` | string | `rule:{id}@{ver}`, `model:{name}@{ver}/prompt:{id}_{ver}`, `human:{initials}`, or `import:{source}@{ver}`: the producer of the row's current decision | `model:{name}@{ver}/prompt:classify_1` |
-| `provenance` | JSON object | section 9.2; always has `kind`, `guideline_version`, `accept_policy`, `contributors` | see section 9.6 |
-| `lineage` | list of strings | source-family names from the project's source-family registry; empty list when the row has no source; the AI layer never adds a family | `[]` |
-| `history` | JSON object | `op`: create, split, merge, retype, rerange, dedupe; `parents`: list of link\_ids (empty for create) | `{"op":"create","parents":[]}` |
-| `canon_layer` | enum | catholic73 (both ends in the 73 books), orthodox\_extra (at least one end in an Orthodox extra book) | `catholic73` |
-| `status` | enum | candidate, needs\_type, needs\_review, accepted, rejected, superseded | `accepted` |
-| `rejection_reason` | enum or null | the list in section 2.6; non-null if and only if status is rejected | `null` |
-| `updated_at` | string | ISO 8601 date-time, UTC | `2026-12-02T01:45:00Z` |
-| `notes` | string or null | free text, not shown in the diagram | `null` |
+**Humans.** A human may issue an independent judgment without a machine probability. Rate the chosen outcome from **0.05 to 0.95 in steps of 0.05**, with no default. This is judgment, not calibration. The same 0.60 minimum applies to both outcomes. Below it, review rather than invert the decision.
 
-**Field notes:**
+**Calibration.** Separate non-blind development, non-blind calibration and blind evaluation by pair. Specify the producer, target, support requirements, fitting procedure, thresholds and version before enabling each automatic path. If evidence is insufficient, leave it disabled. Cross-fitting for calibration stays within non-blind data. Freeze rules, prompts, calibrators and thresholds before opening blind labels. Blind labels measure performance only, never fit or tune the system.
 
-- `lineage` counts source families, not sources: for example, OpenBible and the Treasury of Scripture Knowledge are one family. The rule layer's "two or more independent sources" rule means `lineage` has at least two entries.
-- If several rows from one import source collapse into one range-level row, `votes` keeps the highest of their counts, and `provenance.source_row_ids` lists them all.
+## 9. Records, identity and adjudication
 
-### 9.2 Provenance keys
+### 9.1 Fields and record boundaries
 
-Every row has:
+Keep these records logically distinct. A work item is not a partially filled decision.
 
-- `kind`: rule, llm, human or import
-- `guideline_version`: `v1.1`
-- `accept_policy`: rule\_evidence, model\_quote\_confidence, human, or null when the row is not accepted (section 9.4)
-- `contributors`: the `method` strings of every producer that generated this same `link_id` (section 9.4)
+| Record | Content |
+| --- | --- |
+| Raw intake | Source and version, source row ID, original orientation, raw references and fields, signed `votes` if supplied, mapping result or diagnostic. |
+| Pair staging | Versification version, unordered `pair_key`, mapped ranges, all intake IDs and families. Use `candidate` or `needs_type` as applicable. |
+| Proposal | Own `proposal_id`, pair key, method, input sides, suggestion or abstention, evidence, proposed fields and nullable `confidence_raw`, `p_joint`, `p_reject`. |
+| Attempt and evidence log | Original output, timestamps, edition, quote and marker locations, validation results, corrections, errors and retries. Failed attempts are not votes. |
+| Review | One open `needs_review` case per pair, with blockers, relevant proposals, evidence and related collisions. |
+| Decision and revision | At most one current validated conclusion per pair. Preserve immutable revisions and predecessor revision IDs. |
 
-Extra keys by kind:
+**Resolved decision fields:**
 
-- **rule:** `rule_id`, `rule_version`, `code_commit`, `rule_evidence` (short text, such as the number of source families)
-- **llm:** `model`, `model_version`, `prompt_id`, `prompt_version`, `temperature`, `run_id`, `quote_scores` (checker scores for each quote, such as `{"source": 100, "target": 93}`), `calibrator` (`{id}@{version}`)
-- **human:** `initials`, `session`, `override` (true when the decision replaces a machine decision)
-- **import:** `source_name`, `source_version`, `source_row_ids`
+| Field | Requirement |
+| --- | --- |
+| `pair_key`, `link_id`, `revision_id` | Pair, typed claim and decision version (§9.3). |
+| `source_ref`, `target_ref` | Full internal references or ranges in final order. |
+| `source_start_id`, `source_end_id`, `target_start_id`, `target_end_id` | Four valid IDs supplied by the versification module. |
+| `directed` | Boolean, true exactly for QUOTATION, ALLUSION and TYPOLOGY. |
+| `type`, `status` | Positive type with `accepted`, or REJECT with `rejected`. Never null or pending. |
+| `rejection_reason` | One §2.6 value for REJECT; null otherwise. |
+| `basis`, `basis_evidence` | `scriptural` or `tradition` and verified support for TYPOLOGY; both null otherwise. |
+| `motif` | Required for THEME and TYPOLOGY; optional otherwise. Six words at most. |
+| `source_quote`, `target_quote`, `quote_check` | Both quotes non-null with verified raw spans; `quote_check = exact`. |
+| `reason` | Final Form A string, at most 30 whitespace tokens. |
+| `confidence` | Selected probability or human rating under §8. |
+| `method`, `provenance` | Nonempty selected producer string and audit metadata (§9.2). |
+| `lineage`, `history` | Registered families and separate edit history. |
+| `canon_layer` | `catholic73` or `orthodox_extra`, determined by both sides. |
+| `updated_at`, `notes` | UTC ISO 8601 timestamp for this revision; optional notes not displayed on the diagram. |
 
-### 9.3 link\_id
+Keep `votes` on intake. On consolidation retain the maximum **per source**, never a sum. Preserve every signed original, including negative votes, and all source row IDs. Missing votes are not zero.
 
-`link_id` is computed, never assigned, so two runs give identical IDs:
+### 9.2 Provenance
 
-1. **Type token:** the type, or `UNTYPED` when type is null.
-2. **Range order:** for QUOTATION, ALLUSION and TYPOLOGY, source then target (section 5). For PARALLEL, THEME, REJECT and UNTYPED, put the two ranges in canonical order first (the range whose start ID sorts first comes first).
-3. **Hash input:** the UTF-8 string `{type token}|{first_start_id}-{first_end_id}|{second_start_id}-{second_end_id}`, using the versification module's IDs.
-4. **ID:** `L` followed by the first 16 lowercase hex characters of the SHA-256 of that string.
+Record `guideline_version = v1.2`, versification and text versions, `kind`, selected `method`, agreeing `contributors` and references to supporting proposals and evidence. Keep dissent and invalid attempts distinguishable from contributors.
 
-Consequences:
+| Kind | Method | Additional metadata |
+| --- | --- | --- |
+| `import` | `import:{source}@{ver}` | Source name, version, original row IDs, orientations and diagnostics. Intake only. |
+| `rule` | `rule:{id}@{ver}` | Rule ID and version, code commit, configuration and evidence. |
+| `llm` | `model:{name}@{ver}/prompt:{prompt_id}_{version}` | Pinned model and prompt versions, temperature, run ID, masking mode, original attempt and checker records. |
+| `human` | `human:{initials}` | Initials, session, rating and whether the judgment overrides a machine recommendation. |
 
-- Changing a row's type or ranges gives a new `link_id`. Write a new row, put the old ID in `history.parents`, and mark the old row `superseded`.
-- A new version of the versification module can change every ID. Treat it as a new dataset version.
+For **acceptance only**, record `accept_policy` as `rule_evidence`, `model_quote_confidence` or `human` according to the selected producer. For rejection it is absent or null. Every machine resolution identifies its frozen calibrator and version. An import cannot resolve a pair.
 
-### 9.4 Auto-accept policy, merge and human override
+`lineage` is the union of registered source families, or an empty list if none is present. OpenBible and the Treasury of Scripture Knowledge count as one family in this project. Models, prompts, votes and editing operations add no family.
 
-**Rule layer.** A rule row may be set to:
+### 9.3 Pair, claim and revision identity
 
-- `accepted` when (a) the rule's evidence condition holds (for example, `lineage` has at least two families), (b) the rule assigns a type, and (c) `confidence` ≥ 0.60. `accept_policy` = rule\_evidence.
-- `needs_type` when (a) holds but the rule cannot assign a type.
-- `rejected` when a rejection rule fires (for example, formula\_only).
-- otherwise it stays `candidate`.
+**Pair:** within one versification version, sort the two complete `(start_id, end_id)` ranges by module order. The resulting unordered pair is `pair_key`. It excludes type, direction, basis, producer and score. Store rival proposals under this key. An invalid input has no pair key. An unresolved pair has no `link_id`.
 
-**AI layer.** An AI row is `accepted` only if all of these hold:
+**Claim:** only a resolved positive or explicit REJECT receives a `link_id`:
 
-- its type is one of the five link types;
-- `quote_check` is exact or fuzzy;
-- its calibrated `confidence` ≥ 0.60;
-- it is not TYPOLOGY with `basis` = tradition (those wait for a human check of the citation, section 4).
+1. Use the uppercase resolved type token. Never mint an `UNTYPED` ID.
+2. For QUOTATION, ALLUSION and TYPOLOGY use source then target. Otherwise use canonical order, including for REJECT.
+3. Encode `{type}|{first_start_id}-{first_end_id}|{second_start_id}-{second_end_id}` as UTF-8 using the module’s ID representation.
+4. Compute SHA-256. Prefix the first 16 lowercase hexadecimal characters with `L`.
 
-`accept_policy` = model\_quote\_confidence. An AI row typed REJECT becomes `rejected`; every other AI row becomes `needs_review`.
+A versification change can change every ID. Treat it as a new dataset version. Check the underlying claim before assuming matching hashes represent identical records.
 
-**Merge.** At most one live row (any status except superseded) exists per **range-pair key**: the two ranges' IDs in canonical order, without the type.
+**Revision:** a changed resolution creates a new immutable `revision_id` pointing to predecessor revisions. Revalidate and replace the current pointer atomically. Identical replay creates no revision.
 
-1. Rows with the same `link_id` become one row: union their `lineage`, list every producer in `provenance.contributors`, and keep the highest `votes`. `method` is the producer whose decision set the current status; if several reached the same status, prefer human, then rule, then model, then import.
-2. A typed row replaces a `needs_type` row or an untyped `candidate` with the same range-pair key: the old row becomes `superseded` (`history` op retype).
-3. If machine rows disagree on the type for the same range-pair key, none is auto-accepted. Keep the row with the higher `confidence` (ties: the precedence in step 1) as `needs_review`; supersede the other (`history` op merge).
-4. Apply human overrides last.
+- Retyping, reranging or reversing a directed claim changes `link_id`. Preserve replaced IDs in `history.parents` and record the operation in `history.op`, for example `retype` or `rerange`. A new creation has no parents. Preserve split, merge and deduplication history.
+- A basis-only or wording edit keeps `link_id` and creates a new revision. Point to the preceding **revision**, never to the same link as its own parent.
+- Supersede the old revision, not the stable identifier. Retain the original judgment in history. Changed ranges also require checking the destination pair and overlap collisions.
 
-**Human override.** Humans may set any status. Their decisions are stored in an overrides table keyed by range-pair key, applied after every merge, and never overwritten by a rerun. `accept_policy` = human; `provenance.override` = true when the decision replaces a machine decision.
+### 9.4 Resolution, conflict and human override
 
-**Blind evaluation.** Stratify samples by `provenance.accept_policy` (rule\_evidence, model\_quote\_confidence, human) so that each acceptance path is measured separately.
+**Eligibility:** compare independent recommendations, not duplicate imports, individual rule hits, retries, abstentions or routing events. Keep technical failures for repair. An incomplete or uncalibrated proposal cannot resolve merely because no alternative exists.
 
-### 9.5 Status lifecycle and invariants
+**Conflict:** disagreement on accept versus reject, type, ordered direction, typology basis or rejection reason sends the **whole pair** to review. Record both values, proposal IDs and evidence. Withhold the current machine result. No producer priority, higher score or majority vote settles the disagreement. Retain all alternatives and attempts. A batch limit must never discard cases.
 
-**Lifecycle:**
+**Machine agreement:** only unanimous, individually eligible machine judgments may resolve automatically. After agreement select one complete record for attribution: rule before model, then stable proposal ID. Never combine one record’s score with another’s reason.
 
-- `candidate` → `needs_type`, `needs_review`, `accepted` or `rejected`
-- `needs_type` → `superseded`, once a typed row replaces it
-- `needs_review` → `accepted` or `rejected`
-- any status → `superseded`
+**Human adjudication:** apply the active recorded human override for that version and pair **last on every run**. It can resolve disagreement but cannot waive validation. Preserve the override and dissent. A stale or invalid override requires review, not silent replacement. Blind labels are not overrides.
 
-Never edit `type`, the ranges, the direction or `basis` in place: they define the row (and the first two define `link_id`). Write a new row whose `history` points to the old one, and set the old row to `superseded`. `reason`, `motif`, the quotes, `confidence` and `notes` may be edited in place (re-run the quote check, update `updated_at`).
+**Evaluation:** sample unique pairs across registered strata using opaque random item IDs, not hashes derived from type or direction. Keep the key, population memberships and weights separate. A pair in both baseline and final data is labelled once. Exclude the six controls and exposed development or calibration pairs. Lock Pass 1, including judgment, type, direction and basis, before revealing predictions and reasons in Pass 2.
 
-Only `accepted` rows go into the typed diagram, and `canon_layer` switches the Orthodox layer on and off. `needs_type` rows are never `accepted`; whether a release shows them as untyped arcs is a release decision outside this guideline.
+Report acceptance paths separately, distinguish existing candidates from new proposals, and report false rejections, unresolved coverage and missed controls as well as precision. Masking and label swaps measure sensitivity, not proof of memorisation or a mathematical upper bound on agreement.
 
-**Invariants** (checked on every row that is not `superseded`):
+### 9.5 Lifecycle and invariants
+
+This is the single transition table. `superseded` describes an earlier revision in history, not a third current decision status.
+
+| Input or event | Where the result belongs | Current decision and live effect |
+| --- | --- | --- |
+| Invalid import or unresolved mapping | Raw intake and failure log; correct and revalidate. | None from this input. |
+| Valid import, including reciprocal duplicate | Pair staging: `candidate`; retain all source IDs. | No new link from import. |
+| Evidence without type or uncalibrated prediction | `needs_type` for untyped rule/import support; otherwise staged proposal. | No machine decision. |
+| Failed parse, timeout or malformed response | Attempt log; retry or repair. | No semantic decision. |
+| Conflict, uncertain direction, failed evidence gate or sub-floor score | One `needs_review` case referencing all proposals. | Withhold the current result unless a valid override resolves it. |
+| Valid positive resolution, including human adjudication | Current decision: `accepted` and one positive type. | One live link. |
+| Valid negative resolution | Current decision: `rejected`, REJECT and one semantic reason. | No live link. |
+| Valid replacement | Supersede the prior revision in history; install the replacement atomically. | At most one current decision. |
+
+**Invariants for resolved decisions and their supporting records:**
 
 1. `directed` is true if and only if `type` is QUOTATION, ALLUSION or TYPOLOGY.
-2. If `directed` is false, the source range comes first in canonical order.
-3. `link_id` equals the hash in section 9.3.
-4. `basis` is non-null if and only if `type` is TYPOLOGY; `basis_evidence` is non-null if and only if `basis` is non-null, and its prefix matches the basis.
-5. `status` is rejected if and only if `type` is REJECT if and only if `rejection_reason` is non-null.
-6. If `status` is needs\_type, `type` is null; if `type` is null, `status` is candidate or needs\_type.
-7. If `status` is accepted: `type` is one of the five link types, `confidence` ≥ 0.60, and `provenance.accept_policy` is non-null; if it is model\_quote\_confidence, `quote_check` is exact or fuzzy.
-8. `confidence` is one of 0.05, 0.10, ..., 0.95; `confidence_raw` is null or between 0 and 1.
-9. Both ranges exist in the master verse list and do not overlap; a range longer than 60 verses requires type PARALLEL.
-10. `quote_check` is not\_applicable if and only if both quotes are null, which is allowed only when `provenance.kind` is rule or import. Otherwise both quotes are non-null.
-11. `reason` has at most 30 words. If the row has quotes, it follows Form A and contains `source_quote` and `target_quote` verbatim in double quotes (once, if identical); otherwise it follows Form B.
-12. If `type` is THEME or TYPOLOGY, `motif` is non-null, has at most 6 words, and `reason` starts with `motif` followed by a colon.
-13. `votes` is non-null only when an import contributor reports votes.
-14. `lineage` is a list without duplicates, containing only registered family names and never a model name.
+2. An undirected decision puts the canonically earlier range first.
+3. Only resolved claims have a `link_id`, exactly as computed in §9.3. Each current decision identifies its immutable revision.
+4. `basis` and `basis_evidence` are present exactly for TYPOLOGY. The prefix matches the basis and the marker or human citation checks pass.
+5. A positive type requires `status = accepted` and null `rejection_reason`.
+6. REJECT requires `status = rejected` and exactly one §2.6 reason. Together with invariant 5 these are the only combinations. No null type or pending status.
+7. The outcome clears §8 and all evidence gates. `accept_policy` is present only for acceptance. Machine resolutions identify their calibrator.
+8. Machine `confidence` is the selected unrounded calibrated probability. Human `confidence` is an explicit grid rating. Raw scores are nullable proposal fields in \[0, 1\] and null for humans.
+9. Both complete ranges exist, are unambiguous, each stays within one book and they do not overlap. A range longer than 60 verses requires PARALLEL.
+10. Both quotes are non-null, independently located and `exact`. Scriptural markers require exact raw spans. Other checker states are non-final.
+11. The reason follows Form A, contains both quotes in final order (once if identical) and has at most 30 whitespace tokens after formatting. The label has at most six words.
+12. Any motif has at most six words. THEME and TYPOLOGY require a nonempty motif identical to the label.
+13. Preserve all signed votes and intake IDs. Retain the maximum per source on consolidation, never the sum of duplicates.
+14. `lineage` contains only distinct registered source families, never a model. Agreeing contributors and dissent are distinguishable.
 15. `canon_layer` matches the books of both ranges.
-16. At most one live row per range-pair key, and no two live rows of the same type whose ranges overlap on both sides (for directed rows, in the same direction).
+16. At most one current revision exists per pair. Do not publish two same-type links whose ranges overlap on both sides, respecting direction for directed links and either alignment for undirected ones. Review nonidentical collisions; do not silently merge them.
 
-### 9.6 Example row
+### 9.6 Illustrative record layout
 
-Illustrative values: an AI-accepted row. The IDs depend on the versification module.
+Take §2.5 with Genesis presented as A and 1 Peter as B. This is not a verified decision. No IDs, offsets or confidence values are assumed.
 
-```json
-{
-  "link_id": "L{16 hex characters, section 9.3}",
-  "source_ref": "1Pet.3.20-1Pet.3.21",
-  "target_ref": "Gen.6.14-Gen.7.23",
-  "source_start_id": "{module ID}",
-  "source_end_id": "{module ID}",
-  "target_start_id": "{module ID}",
-  "target_end_id": "{module ID}",
-  "directed": true,
-  "type": "TYPOLOGY",
-  "basis": "scriptural",
-  "basis_evidence": "marker:\"This is a symbol of baptism\" (1Pet.3.21; Greek antitypon)",
-  "motif": "Flood rescue prefigures baptism",
-  "reason": "Flood rescue prefigures baptism: \"eight souls, were saved through water\" (1 Pet 3:20) / \"Only Noah was left, and those who were with him\" (Gen 7:23).",
-  "source_quote": "eight souls, were saved through water",
-  "target_quote": "Only Noah was left, and those who were with him",
-  "quote_check": "exact",
-  "confidence": 0.95,
-  "confidence_raw": 0.91,
-  "votes": null,
-  "method": "model:{name}@{ver}/prompt:classify_1",
-  "provenance": {
-    "kind": "llm",
-    "guideline_version": "v1.1",
-    "accept_policy": "model_quote_confidence",
-    "contributors": ["model:{name}@{ver}/prompt:classify_1"],
-    "model": "{name}",
-    "model_version": "{ver}",
-    "prompt_id": "classify",
-    "prompt_version": "1",
-    "temperature": 0,
-    "run_id": "{run id}",
-    "quote_scores": {"source": 100, "target": 100},
-    "calibrator": "isotonic@1"
-  },
-  "lineage": [],
-  "history": {"op": "create", "parents": []},
-  "canon_layer": "catholic73",
-  "status": "accepted",
-  "rejection_reason": null,
-  "updated_at": "2026-12-02T01:45:00Z",
-  "notes": "Numbering to verify. Also attested in CCC 1219."
-}
-```
+| Stage | What belongs here |
+| --- | --- |
+| Mapping | Preserve input order. Once mapped, group the complete ranges under one unordered `pair_key`. |
+| Proposal | Suggested TYPOLOGY, `basis = scriptural`, motif `Flood rescue prefigures baptism`, the two side quotes and marker from §2.5. No typed ID. |
+| Evidence | Verify the Genesis and 1 Peter quotes separately, plus the marker inside B. Record the edition, raw spans and any required language evidence. |
+| Orientation | If supported, B becomes source `1Pet.3.20-1Pet.3.21`; A becomes target `Gen.6.14-Gen.7.23`. Move evidence with the sides. `directed = true`. |
+| Pending | Missing marker evidence requires review. An uncalibrated machine stays in staging even if both quotes match. No live arc. |
+| Conditional resolution | Only after all gates pass, assemble §2.5’s Form A, select confidence and method, record `guideline_version = v1.2`, compute the typed ID and create the first revision. |
+
+A verified basis-only correction creates another revision of the same typed claim. A different type requires a new typed ID and a `retype` history entry.
 
 ## 10. Base text, references and canon layers
 
 ### 10.1 Base text
 
-- **WEBC is the base text.** Quotes, typology markers and reasons use its wording, as distributed by eBible.org.
-- **Name changed copies differently.** The pipeline's normalized copy (for example with whitespace, quotation marks or footnote markers changed) is no longer the text as published. eBible.org asks that changed text not be called the World English Bible, so call that copy the **xref73 verse text**, never "WEB" or "WEBC".
-- **Quote checks** run against the xref73 verse text (section 7).
-- **Licence.** WEBC is in the public domain, so quoting it should add no third-party copyright to a CC BY 4.0 dataset. This is my reading of eBible.org's copyright page, not legal advice.
-- **Orthodox extra books.** WEBC contains the Catholic book set. The text source for the Orthodox extra books is not decided (section 12).
+Use the World English Bible, Catholic Edition, distributed by eBible.org. Pin its files and fingerprints. Keep raw scripture, display text and `norm_text` separate. Preserve the mapping to raw scripture and distinguish it from editorial material.
+
+Call a changed or normalized copy **xref73 verse text**, not WEBC. Normalized offsets are not raw coordinates. Another translation may suggest a candidate, never supply a substitute quote. WEBC is the project’s public-domain base text. Check the terms and attribution of other inputs separately.
 
 ### 10.2 References and numbering
 
-- **Numbering** is the project's internal scheme, defined by the versification module (a later step; planned: TVTMS Standard). Until the module exists, every number in this guideline is provisional, which is why each example says "verify numbering".
-- **IDs.** `source_start_id`, `source_end_id`, `target_start_id` and `target_end_id` are the module's internal IDs. They must sort in canonical book order, or the module must provide an order key; "canonical order" in this guideline means that order.
-- **Which verses exist** is decided by the project's master verse list. A reference that is not in it is REJECT (`bad_reference`).
-- **Ref strings:** OSIS-style book codes (for example Gen, Lev, Num, 2Sam, Ps, Prov, Wis, Isa, Matt, Heb, 1Pet), written `Book.Chapter.Verse` in the internal numbering; ranges are written `Book.C.V-Book.C.V`.
+Use the versioned versification module’s numbering. TVTMS Standard was the planned scheme in v1.1; the actual pinned module is authoritative. Do not infer IDs or canonical order from display strings.
 
-### 10.3 Places to watch (warnings, not rules)
+Write OSIS-style `Book.Chapter.Verse` references such as `Matt.1.23`, with both endpoints for ranges such as `1Pet.3.20-1Pet.3.21`. Store the four master IDs separately. Use the module’s order key.
 
-The versification module decides all of these. They are listed so annotators and validators look twice.
+Validate both complete ranges: endpoints, intervening verses, order, mapping coverage, contiguity, book boundaries, canon and non-overlap.
 
-- **Psalms:** editions differ on whether superscriptions get a verse number, and Greek and Latin numbering differs for most Psalms between 10 and 147, usually by one (Ps 18 is Ps 17 in the Septuagint and Vulgate). In the online WEBC, Ps 18's superscription is unnumbered.
-- **Malachi:** the online WEBC has a chapter 4 (English-style Mal 4:1-6); Hebrew-numbered editions number these verses Mal 3:19-24.
-- **Joel:** the online WEBC has no chapter 4, so it appears to use English-style numbering (Joel 2:28-32 and chapter 3), which Hebrew-numbered editions number 3:1-5 and chapter 4.
-- **Daniel:** eBible.org's WEBC files label Daniel as the Greek form (USFM code DAG). How it numbers the Greek additions is not verified.
-- **Esther:** labelled as the Greek form (USFM code ESG). How it numbers the additions is not verified.
+| Intake condition | Action |
+| --- | --- |
+| Malformed reference or required endpoint absent from the master list | Quarantine as `bad_reference`. No invented ID for the bad reference. |
+| Missing or ambiguous mapping, including an unproven split | Quarantine with the actual diagnostic. Uncertainty is not `out_of_scope`. |
+| Excluded book or overlapping sides | Quarantine as `out_of_scope`. |
+| Equivalent or reciprocal valid import | Consolidate under the same pair, retaining orientations, IDs and votes. `duplicate` is a consolidation event. |
+
+A failed intake row yields neither `pair_key` nor `link_id`. Retain it for correction and reconciliation. The master list, not a printed example or model, decides whether a verse exists.
+
+### 10.3 Places to check twice
+
+These are warnings, not conversion rules.
+
+- **Psalms:** superscriptions and Greek, Latin and English numbering vary. Check the actual passage, not a presumed offset.
+- **Malachi and Joel:** check chapter boundaries around Malachi 3–4 and Joel 2–4 against the source mapping.
+- **Sirach:** verify numbering and passage identity, especially for free proposals.
+- **Daniel and Esther:** the earlier draft identified Greek-form codes `DAG` and `ESG`. Verify the actual files, additions and segment boundaries. A book-level flag does not identify every Greek addition.
+- **Letter of Jeremiah:** check separate numbering versus inclusion with Baruch. Do not double count it.
 
 ### 10.4 Canon layers
 
-- `catholic73`: the 46 Old Testament and 27 New Testament books, including the Greek portions of Esther and Daniel and the Letter of Jeremiah (Baruch 6 in Catholic editions).
-- `orthodox_extra`: books found in Orthodox Bibles but not in the Catholic 73. Candidates: 1 Esdras, 3 Maccabees, Prayer of Manasseh, Psalm 151; 4 Maccabees (an appendix in Greek Bibles); 2 Esdras (in Slavonic Bibles). Which of these to include is a project decision; practice differs between Orthodox churches and I am not certain of every church's list.
-- A row is `orthodox_extra` if either end is in an `orthodox_extra` book.
+`catholic73` covers the 46 Old Testament and 27 New Testament books, including the Greek portions of Esther and Daniel and the Letter of Jeremiah associated with Baruch 6. Both sides must be in the Catholic layer.
 
-## 11. Date bands: docs/book\_dates.csv
+`orthodox_extra` applies when either side lies in an explicitly enabled extra book. Possibilities include 1 Esdras, 3 Maccabees, Prayer of Manasseh, Psalm 151, 4 Maccabees and 2 Esdras. This is not an adopted list. Keep this layer disabled until scope, text authority, mappings and mixed-edition evidence are defined. Never label other scripture as WEBC.
 
-Section 5, step 3 uses this file to decide direction. It does not exist yet, and this guideline deliberately supplies no dates.
+## 11. Date bands: `docs/book_dates.csv`
 
-**Columns** (one row per book):
+Use this file only for §5’s last direction step. A date is not evidence of textual dependence. This guideline assigns no books to bands.
 
-| Column | Type | Allowed values |
+| Column | Requirement |
+| --- | --- |
+| `book` | Master-list book code. One row per assigned book. |
+| `date_band` | A band below for the book’s final form, supported by the cited source. |
+| `source_citation` | Verifiable author, title, year and page or comparably precise locator. |
+| `disputed` | `yes` or `no`. |
+
+| Rank | `date_band` | Period |
 | --- | --- | --- |
-| `book` | string | the book code exactly as in the master verse list |
-| `date_band` | enum | one of the band codes below: the band of the book's final form, according to the cited source |
-| `source_citation` | string | a short citation (author, title, year, page) of the reference work that supports the band |
-| `disputed` | enum | yes, no |
-
-**Bands** (period labels, in order):
-
-| Order | `date_band` | Period |
-| --- | --- | --- |
-| 1 | `pre_exilic` | before the fall of Jerusalem (587/586 BC) |
+| 1 | `pre_exilic` | Before the fall of Jerusalem (587/586 BC) |
 | 2 | `exilic` | 587/586 to 539 BC |
 | 3 | `persian` | 539 to 332 BC |
 | 4 | `hellenistic` | 332 to 63 BC |
-| 5 | `roman` | from 63 BC, for books outside the New Testament |
+| 5 | `roman` | From 63 BC for books outside the New Testament |
 | 5 | `nt` | New Testament books |
 
-**Rules:**
+`roman` and `nt` share rank 5 and cannot break a tie. Mark disputed dating when credible final-form dates or composition span multiple bands. Omit uncited rows. Missing, uncited or disputed assignments cannot decide direction through this fallback. A book-level table cannot resolve every composite passage.
 
-- `roman` and `nt` share order 5, so they count as equal: no directed type between them through step 3.
-- Set `disputed = yes` when the cited source, or another standard reference, places the book's final form in more than one band, or when its composition spans bands.
-- **A disputed book allows no directed type through step 3.** Steps 1 and 2 of section 5 still apply.
-- Leave a book's row out rather than fill it without a `source_citation`. A book with no row is treated as disputed.
-- Known limitation: one band per book means that composite books (whose parts are dated differently) will be disputed. Per-section bands could come in a later version.
+## 12. Known uncertainties and decisions still open
 
-## 12. Known uncertainties in this version
-
-- **Example quotes** were checked on 2026-12-02 against the WEBC chapters published on eBible.org, not against your file. eBible.org revises the text over time, so run your checker on them and mark any failure UNVERIFIED.
-- **Example numbering** is as printed in that online WEBC; the internal scheme is not defined yet.
-- **"LORD" vs. "Yahweh":** the online WEBC prints "LORD"; I believe other WEB editions print "Yahweh", which would break quotes containing "LORD".
-- **Greek claims:** *apaugasma* occurring only at Wis 7:26 in the Septuagint comes from concordances; *charaktēr* (Heb 1:3) and *eikōn* (Wis 7:26) and *antitypos* (1 Pet 3:21) are from my knowledge of the Greek text. Check them in an interlinear.
-- **Gen 6:14-7:23** as the target range is my application of the span rule; its boundaries are a judgment.
-- **Daniel and Esther numbering** in WEBC is not verified; Joel's chapter count is inferred from the absence of a chapter 4 page.
-- **Orthodox layer:** the list of books and the text source are both pending.
-- **`docs/book_dates.csv`** does not exist yet.
-- **Thresholds kept from v1** (four content words, the three-other-passages check, the 3-verse gap, the 60-verse cap, 0.60 to accept, the 0.05 confidence grid) are heuristics to tune after the first double-annotation round.
-- **Fuzzy score:** "at least 90" assumes the quote checker's 0-100 scale; the checker defines the algorithm.
+- **Text and mapping:** pin the actual WEBC files, master list, versification version and segment mappings. Verify all six controls locally. The optional extra canon and mixed-text policy remain undecided.
+- **Independent evidence:** obtain cited date rows, language locators, separate rarity checks and human verification of tradition. The suggested leads in §2 are not evidence records.
+- **Heuristics:** roughly four content words, the three-other-passages challenge, the three-verse evidence gap and the 60-verse cap have distinct meanings. Do not turn retrieval heuristics into decisions. Version any approved changes.
+- **Quote checks:** document the raw coordinate convention and fuzzy suggestion algorithm. A score of 90 or above only suggests a correction. Exact raw verification remains mandatory.
+- **Scoring:** 0.60 is a provisional minimum for both outcomes, not permission to automate. The human grid does not govern machine gating. Preregister calibration targets, support requirements, splits, thresholds and freeze criteria.
+- **Evaluation:** register blind allocation, handling of population overlap, core-boundary agreement, uncertain labels, intervals and missed-link reporting. Report unavailable estimates and disabled automation honestly.
 
 ## 13. Changelog
 
-- **v1.1 (2026-12-02):** WEBC replaces NRSV-CE as the base text, and all example quotes are re-taken from WEBC; numbering and `*_id` fields now belong to the versification module, and the master verse list decides which verses exist; the English-match check is defined as a first filter; `from_`/`to_` renamed `source_`/`target_`; v1 `lineage` renamed `history`, and a new `lineage` lists source families; new fields `votes`, `quote_check`, `source_quote`, `target_quote`, `motif`, `confidence_raw`; `method` becomes a producer string and its kind moves to `provenance.kind`; `annotator_id` removed (now in `method`); new status `needs_type`; `link_id` is a deterministic hash; auto-accept policy, merge rules and human override added; `docs/book_dates.csv` defined, with no dates; the THEME example's motif shortened to 5 words; Form B reasons for rule and import rows.
+- **v1.2 (draft):** separates intake, proposals, review, decisions and revisions. Retains the five positive tests, §3 precedence and split rule, §6 granularity and §7 length limits. Requires raw evidence and Form A for every resolution. Replaces unresolved-direction fallback with review. Separates positive joint agreement from explicit rejection agreement. Keeps uncalibrated machines in staging, protects blind labels from fitting and preserves conflicts, human overrides and revision history.
+- **v1.1 (2026-12-02):** adopted WEBC as the base text, delegated numbering to the versification module, separated source families from edit history and introduced typed hashes, producer provenance, reason fields and the date-band table.
 - **v1 (2026-12-01):** first draft.
